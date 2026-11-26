@@ -297,7 +297,7 @@ export function signalFor(p: SnapshotProtocol): string {
 const VERSIONED = /\s(V\d+(\.\d+)?|v\d+(\.\d+)?|\d+\.\d+)$/;
 
 /** Categories that are wrapped, staked or bridged products of another asset, never a launch of their own. */
-const PRODUCT_CATEGORIES = new Set(['Bridge', 'Canonical Bridge', 'Liquid Staking', 'Liquid Restaking', 'Restaked BTC', 'CEX']);
+const PRODUCT_CATEGORIES = new Set(['Bridge', 'Canonical Bridge', 'Cross Chain Bridge', 'Liquid Staking', 'Liquid Restaking', 'Restaked BTC', 'CEX', 'Stablecoin Wrapper', 'Anchor BTC', 'Decentralized BTC']);
 
 /** Exchange names: a product that begins with one is that exchange's wrapped or staked product. */
 const EXCHANGE_PREFIXES = ['Binance', 'Coinbase', 'Bybit', 'Kraken', 'Bitget', 'OKX', 'Bitfinex', 'Gemini'];
@@ -360,6 +360,7 @@ interface Playbook {
   open: (name: string, chain: string, capital: number) => string;
   weekly: string;
   claim: string;
+  risk: string;
 }
 
 /** The category playbooks: the concrete first position and the weekly qualifying action. */
@@ -370,6 +371,7 @@ function playbookFor(p: SnapshotProtocol): Playbook {
       open: (n, ch, cap) => `Deposit $${cap} of USDC into one curated vault of ${n} on ${ch}; pick the vault with the longest track record, not the highest APY.`,
       weekly: 'rebalance or top up the vault once',
       claim: 'vault share tokens are the receipt: keep them in the same wallet and screenshot the position page monthly',
+      risk: 'a curator can change vault allocations without notice, so re-read the vault strategy page monthly and leave any vault whose underlying markets you no longer recognise',
     };
   }
   if (c.includes('lend') || c.includes('cdp') || c.includes('collateral')) {
@@ -377,6 +379,7 @@ function playbookFor(p: SnapshotProtocol): Playbook {
       open: (n, ch, cap) => `Supply $${cap} of USDC as collateral on ${n} (${ch}), then borrow about 30% against it and repay once, so both sides of the market register.`,
       weekly: 'adjust the collateral once to keep the health factor above 2.0',
       claim: 'the supply position itself is the record: leave it open and do not chase a points page that is not linked from the app',
+      risk: 'liquidation is the real cost here: if the health factor drifts under 1.6, add collateral the same day rather than waiting for the weekly check',
     };
   }
   if (c.includes('dex') || c.includes('swap')) {
@@ -384,6 +387,7 @@ function playbookFor(p: SnapshotProtocol): Playbook {
       open: (n, ch, cap) => `Add $${cap} of liquidity to the deepest stable pair on ${n} (${ch}) and make two small swaps through the same interface.`,
       weekly: 'make one small swap and one liquidity top-up',
       claim: 'keep the LP position open; volume plus liquidity is what a DEX snapshot can see, so log both weekly',
+      risk: 'impermanent loss is the real cost: prefer the stable pair, and if one side depegs, withdraw first and ask questions later',
     };
   }
   if (c.includes('bridge')) {
@@ -391,6 +395,7 @@ function playbookFor(p: SnapshotProtocol): Playbook {
       open: (n, ch, cap) => `Bridge $${cap} of USDC through ${n} to ${ch}, then use the bridged funds in one app on the destination chain the same day.`,
       weekly: 'bridge one small transfer in the opposite direction',
       claim: 'keep both transaction hashes: bridge activity is counted per route and per wallet, not per dollar parked',
+      risk: 'bridge exploits are the tail risk: never leave more than the qualifying amount sitting on a bridge contract overnight',
     };
   }
   if (c.includes('staking') || c.includes('restak')) {
@@ -398,6 +403,7 @@ function playbookFor(p: SnapshotProtocol): Playbook {
       open: (n, ch, cap) => `Stake $${cap} worth of the base asset through ${n} on ${ch} and keep the liquid receipt token in the staking wallet.`,
       weekly: 'claim and re-stake the rewards once',
       claim: 'the receipt token is the proof of the position: never sell it into a discount pool before a snapshot date you care about',
+      risk: 'slashing and restaking penalties sit behind the receipt token: read the operator set and the unbonding period before adding more',
     };
   }
   if (c.includes('perpetual') || c.includes('derivative') || c.includes('option')) {
@@ -405,6 +411,7 @@ function playbookFor(p: SnapshotProtocol): Playbook {
       open: (n, ch, cap) => `Deposit $${cap} of USDC margin on ${n} (${ch}) and open one small hedged position, half long and half short across two markets.`,
       weekly: 'trade one small hedged position and keep total fees under $5',
       claim: 'maker volume counts more than size here: log every fill and keep the account active rather than large',
+      risk: 'fees are the silent cost: track cumulative fees weekly and stop if they pass 10% of the capital without a points balance to show for it',
     };
   }
   if (c.includes('rwa') || c.includes('real world')) {
@@ -412,6 +419,7 @@ function playbookFor(p: SnapshotProtocol): Playbook {
       open: (n, ch, cap) => `Mint $${cap} of the yield-bearing asset of ${n} on ${ch} after completing its onboarding or KYC step, if it has one.`,
       weekly: 'check the position and claim any distribution once',
       claim: 'hold the minted asset in the onboarding wallet: RWA positions are usually counted per verified account, not per wallet',
+      risk: 'redemption windows can be monthly or gated: read the redemption terms before minting more than the qualifying amount',
     };
   }
   if (c.includes('stable') || c.includes('cedefi') || c.includes('basis')) {
@@ -419,6 +427,7 @@ function playbookFor(p: SnapshotProtocol): Playbook {
       open: (n, ch, cap) => `Deposit $${cap} of USDC or the base stablecoin into ${n} on ${ch} and take the protocol's yield-bearing version of it.`,
       weekly: 'top up the position by a small amount once',
       claim: 'the yield-bearing token is the receipt: hold it, and note that its price already includes accrued yield when you log it',
+      risk: 'a wrapper depeg is the failure mode: check its market price against its redemption value weekly and exit on a gap over 2%',
     };
   }
   if (c.includes('insurance')) {
@@ -426,6 +435,7 @@ function playbookFor(p: SnapshotProtocol): Playbook {
       open: (n, ch, cap) => `Buy $${cap} of cover on ${n} (${ch}) for one protocol you actually use, for the shortest term it offers.`,
       weekly: 'review the cover once and renew only if the underlying position is still open',
       claim: 'the policy NFT or receipt is the record: keep it until the term ends, even after the covered position closes',
+      risk: 'cover is only as good as its claims record: check how the last three claims in the pool were settled before renewing',
     };
   }
   if (c.includes('yield')) {
@@ -433,6 +443,7 @@ function playbookFor(p: SnapshotProtocol): Playbook {
       open: (n, ch, cap) => `Deposit $${cap} of USDC into the main vault of ${n} on ${ch} and keep the vault shares in the deposit wallet.`,
       weekly: 'claim rewards and re-deposit them once',
       claim: 'vault shares are the receipt: a weekly claim-and-restake trail is the clearest activity a yield protocol can snapshot',
+      risk: 'vault APY resets can hide principal risk: once a month, test a small withdrawal to prove the exit still works',
     };
   }
   if (c.includes('chain') || c.includes('payment')) {
@@ -440,12 +451,14 @@ function playbookFor(p: SnapshotProtocol): Playbook {
       open: (n, ch, cap) => `Bridge or buy $${cap} worth of the native asset of ${n} and make one real transfer to a second wallet you control.`,
       weekly: 'make one small on-chain transfer or payment',
       claim: 'for a chain, consistent weekly transactions from one funded wallet matter more than one large balance',
+      risk: 'a young chain can halt or reprice gas: keep only the qualifying funds on it and bridge profits back monthly',
     };
   }
   return {
     open: (n, ch, cap) => `Deposit $${cap} of USDC into ${n} on ${ch} through its main app and keep the position open.`,
     weekly: 'make one small deposit, withdrawal or claim in the app',
     claim: 'keep the position receipt in the farming wallet and log the balance weekly so a snapshot date is easy to prove',
+    risk: 'an unannounced points program can also end unannounced: cap total spend at the stated budget and review the position monthly',
   };
 }
 
@@ -459,12 +472,15 @@ export function farmSteps(p: SnapshotProtocol, age: number | null): string[] {
   const hold = holdDaysFor(age);
   const gas = gasFor(p);
   const book = playbookFor(p);
+  const weeks = Math.ceil(hold / 7);
+  const budget = capital + weeks * 2 + 12;
+  const secondChain = p.chains.length > 1 ? ` It also runs on ${p.chains[1]}: keep that deployment in the same wallet if you use it, so the activity is not split.` : '';
   return [
     `Set up one fresh wallet for ${p.name} only, fund it with the position money plus gas, and bookmark the app only from the protocol's official account. Cost: ${gas} to fund. Time: 10 minutes.`,
     `${book.open(p.name, chain, capital)} Cost: $${capital} of capital plus ${gas}. Time: 15 minutes to open.`,
-    `Repeat the qualifying action every week: ${book.weekly}. Cost: about $2 of gas a week. Time: 10 minutes a week.`,
-    `Hold the position for at least ${hold} days so it appears in more than one weekly snapshot, and check the position after any protocol upgrade. Cost: the $${capital} stays deployed. Time: ${hold} days.`,
-    `Track the claim the honest way: ${book.claim}. Never pay a third party to claim, and log every transaction hash in a farm diary. Cost: nothing to check. Time: 5 minutes a week.`,
+    `Repeat the qualifying action every week on ${chain}: ${book.weekly}.${secondChain} Cost: about $2 of gas a week. Time: 10 minutes a week.`,
+    `Hold the position for at least ${hold} days so it appears in more than one weekly snapshot. The risk to watch on ${p.name} specifically: ${book.risk}. Cost: the $${capital} stays deployed. Time: ${hold} days.`,
+    `Track the claim the honest way: ${book.claim}. Never pay a third party to claim, and log every transaction hash in a farm diary. Total budget for this plan: about $${budget} all-in (${weeks} weekly actions plus gas). Time: 5 minutes a week.`,
   ];
 }
 

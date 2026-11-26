@@ -157,7 +157,7 @@
       (rows.length > state.shown ? '<button class="more" id="more">Show more (' + (rows.length - state.shown) + ' left)</button>' : '') +
 
       '<h2 class="section">The comp set: protocols that already trade</h2>' +
-      '<p class="section-sub">These are not ranked and never mixed into the board. Their market caps are the evidence every implied value above is built from.</p>' +
+      '<p class="section-sub">Top ' + DATA.live_size + ' by market cap, of ' + DATA.peer_evidence_count + ' live comps used for the multiples. These are not ranked and never mixed into the board; their market caps are the evidence every implied value above is built from.</p>' +
       '<table><thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">Mcap / TVL</th></tr></thead><tbody>' +
       DATA.live.map(function (r) {
         return '<tr><td class="name"><b>' + esc(r.name) + '</b><span class="sub">' + esc(r.chains.slice(0, 2).join(', ')) + '</span></td>' +
@@ -245,11 +245,16 @@
     var more = document.getElementById('more');
     if (more) more.addEventListener('click', function () { state.shown += PAGE; render(); });
     Array.prototype.forEach.call(document.querySelectorAll('tbody tr[data-slug]'), function (tr) {
-      tr.addEventListener('click', function () { openDrawer(tr.getAttribute('data-slug')); });
+      tr.addEventListener('click', function () {
+        // Mark the row selected and re-render, so the highlight and the drawer agree.
+        state.selected = tr.getAttribute('data-slug');
+        history.replaceState(null, '', '#p=' + encodeURIComponent(state.selected));
+        render();
+      });
     });
   }
 
-  // Typing in search re-renders only the table body, so the input keeps focus.
+  // Typing in search re-renders the board, then puts focus and cursor back in the search box.
   function refreshTableOnly() {
     render();
     var q = document.getElementById('q');
@@ -270,7 +275,7 @@
       if (k === 'cat' && DATA.categories.indexOf(v) >= 0) state.cat = v;
       if (k === 'chain' && DATA.chains.indexOf(v) >= 0) state.chain = v;
       if (k === 'q') state.q = v;
-      if (k === 'sort') state.sort = v;
+      if (k === 'sort' && ['implied', 'tvl', 'growth', 'age', 'confidence'].indexOf(v) >= 0) state.sort = v;
     });
   }
 

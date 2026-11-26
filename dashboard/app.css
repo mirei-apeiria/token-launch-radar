@@ -78,7 +78,7 @@ td.name .sub { color: var(--faint); font-size: 11.5px; display: block; }
 .flag { display: inline-block; font-size: 10px; letter-spacing: .6px; padding: 1px 6px; border-radius: 20px; vertical-align: 2px; margin-left: 6px; }
 .flag.watch { background: #3a2c07; color: var(--amber); border: 1px solid #6b5312; }
 .flag.early { background: #12283d; color: #7cc4f5; border: 1px solid #1f4a6e; }
-.bar { height: 5px; background: #1a2635; border-radius: 3px; margin-top: 4px; width: 130px; }
+.bar { display: block; height: 5px; background: #1a2635; border-radius: 3px; margin-top: 4px; margin-left: auto; width: 130px; }
 .bar i { display: block; height: 100%; background: var(--teal); border-radius: 3px; }
 .num { text-align: right; }
 .pos { color: var(--green); } .neg { color: var(--red); }
